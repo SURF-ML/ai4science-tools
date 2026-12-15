@@ -370,8 +370,9 @@ def write_readmes(root: Path) -> int:
 
 
 def build_index(root: Path, commit: str) -> dict:
-    """index.json: every tool, newest version first, each with its files'
-    SHA-256 so a client can check what it downloads."""
+    """index.json: every tool with its latest tool.json, and every version
+    (newest first) with its files' SHA-256, so a client can search with one
+    request and check what it downloads."""
     deprecated = json.loads((root / "deprecated.json").read_text())
     by_id: dict[str, list[Tool]] = {}
     for tool in load_tools(root):
@@ -411,6 +412,7 @@ def build_index(root: Path, commit: str) -> dict:
                 "latest": latest["version"],
                 "deprecated": gone.get("reason") if gone else None,
                 "docs_url": f"{SITE_URL}{latest['domain']}/{latest['name']}/",
+                "tool": latest,
                 "versions": versions,
             }
         )

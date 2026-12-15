@@ -150,6 +150,8 @@ def test_the_index_lists_every_file_with_its_checksum(root):
     [tool] = index["tools"]
     assert tool["id"] == "chemistry.rdkit_descriptors"
     assert tool["latest"] == "1.0.0"
+    spec = json.loads((root / EXAMPLE / "tool.json").read_text())
+    assert tool["tool"] == spec  # search needs no second request
     files = tool["versions"][0]["files"]
     assert set(files) == {"tool.json", "main.py"}  # README.md is generated
     assert index["raw_base"].endswith("/abc123/")
