@@ -1,0 +1,11 @@
+{
+  "astronomy": "Astronomy and astrophysics",
+  "biology": "Biology, bioinformatics and life sciences",
+  "chemistry": "Chemistry and cheminformatics",
+  "climate": "Climate, weather and earth system science",
+  "data": "Data handling: formats, conversion, cleaning",
+  "general": "General-purpose research utilities",
+  "materials": "Materials science",
+  "ml": "Machine learning: training, evaluation, inference",
+  "physics": "Physics"
+}

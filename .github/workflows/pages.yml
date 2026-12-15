@@ -1,0 +1,52 @@
+name: Docs site
+
+# The documentation site and index.json, made from main's tool.json files
+# and published on GitHub Pages (Settings > Pages > Source: GitHub Actions).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install (from lockfile)
+        run: uv sync --locked --group site
+      - name: Refuse to publish a broken archive
+        run: uv run --no-sync python scripts/archive.py check
+      - name: Pages and index.json from tool.json
+        run: uv run --no-sync python scripts/archive.py site _build
+      - name: Build the site
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+        run: uv run --no-sync mkdocs build --strict -f _build/mkdocs.yml -d "$PWD/_site"
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

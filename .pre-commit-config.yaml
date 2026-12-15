@@ -1,0 +1,24 @@
+# Local checks before every commit (same secret rules as CI).
+#   uvx pre-commit install       once per clone
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.28.0
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: check-json
+      - id: check-yaml
+      - id: end-of-file-fixer
+        exclude: '(^|/)README\.md$'  # generated
+  - repo: local
+    hooks:
+      - id: archive-check
+        name: archive check
+        entry: uv run python scripts/archive.py check
+        language: system
+        pass_filenames: false

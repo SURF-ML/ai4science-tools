@@ -1,0 +1,26 @@
+name: Close stale pull requests
+
+# A tool pull request nobody has touched for 30 days is closed (it can be
+# reopened). Issues are left alone.
+on:
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          days-before-issue-stale: -1
+          days-before-issue-close: -1
+          days-before-pr-stale: 23
+          days-before-pr-close: 7
+          stale-pr-message: >
+            No activity for 23 days. This pull request closes in 7 days
+            unless it is updated or commented on.
+          close-pr-message: Closed after 30 days without activity. Reopen it to continue.

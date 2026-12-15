@@ -1,0 +1,70 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly: newly disclosed vulnerabilities in published tools surface
+    # without new commits.
+    - cron: "23 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tools:
+    name: Tools follow the archive's rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the change rules compare with the target branch
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install (from lockfile)
+        run: uv sync --locked
+      - name: Lint the archive's own scripts
+        run: uvx ruff check scripts tests && uvx ruff format --check scripts tests
+      - name: Test the archive's own scripts
+        run: uv run --no-sync pytest -q
+      - name: Check every tool
+        if: github.event_name != 'pull_request'
+        run: uv run --no-sync python scripts/archive.py check
+      - name: Check every tool, and what this pull request changes
+        if: github.event_name == 'pull_request'
+        run: uv run --no-sync python scripts/archive.py check --base "origin/${{ github.base_ref }}"
+
+  dependency-audit:
+    name: Tool dependencies have no known vulnerabilities
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+      - name: Audit pinned dependencies (pull requests - new versions only; else all)
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE" ]; then
+            specs=$(git diff --name-only --diff-filter=A "origin/$BASE...HEAD" | grep -E '^[^/.][^/]*/[^/]+/[^/]+/tool\.json$' || true)
+          else
+            specs=$(git ls-files | grep -E '^[^/.][^/]*/[^/]+/[^/]+/tool\.json$' || true)
+          fi
+          failed=0
+          for spec in $specs; do
+            jq -r '.runtime.dependencies // [] | .[]' "$spec" > /tmp/requirements.txt
+            [ -s /tmp/requirements.txt ] || continue
+            echo "::group::$spec"
+            uvx pip-audit -r /tmp/requirements.txt --no-deps --disable-pip --progress-spinner off || failed=1
+            echo "::endgroup::"
+          done
+          exit $failed

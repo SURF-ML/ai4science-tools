@@ -1,0 +1,25 @@
+[project]
+name = "ai4science-tools"
+version = "0.0.0"
+description = "Checks and documentation site of the AI4Science tool archive"
+requires-python = ">=3.12"
+dependencies = ["jsonschema>=4.23"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+site = ["mkdocs-material>=9.6"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["scripts"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ISC"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["archive"]

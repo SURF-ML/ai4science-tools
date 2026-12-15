@@ -1,0 +1,113 @@
+{
+  "domain": "chemistry",
+  "name": "rdkit_descriptors",
+  "version": "1.0.0",
+  "title": "RDKit molecular descriptors",
+  "description": "Compute molecular weight and logP for a list of SMILES strings using RDKit. Invalid SMILES are reported, not dropped.",
+  "authors": [
+    "Jane Doe <jane.doe@example.org>"
+  ],
+  "license": "MIT",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "smiles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "description": "Molecules as SMILES strings."
+      }
+    },
+    "required": [
+      "smiles"
+    ]
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "molecules": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "smiles": {
+              "type": "string"
+            },
+            "valid": {
+              "type": "boolean"
+            },
+            "molecular_weight": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "logp": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "runtime": {
+    "kind": "ephemeral",
+    "entrypoint": "main.py",
+    "dependencies": [
+      "rdkit==2024.3.5"
+    ],
+    "modules": []
+  },
+  "resources": {
+    "needs_gpu": false,
+    "cpus": 1,
+    "memory_mb": 2048,
+    "time_limit_minutes": 10
+  },
+  "docs": {
+    "summary": "Molecular weight and logP for a list of SMILES strings, with RDKit.",
+    "usage": "Give a list of molecules as SMILES strings. The tool returns, per molecule, whether RDKit could parse it and, if so, its molecular weight (g/mol) and Crippen logP.\n\nUse it to screen or annotate a set of molecules before heavier calculations. Invalid SMILES are kept in the result with `valid: false`, so the output lines up with the input.",
+    "example": {
+      "input": {
+        "smiles": [
+          "CCO",
+          "c1ccccc1",
+          "not-a-molecule"
+        ]
+      },
+      "output": {
+        "molecules": [
+          {
+            "smiles": "CCO",
+            "valid": true,
+            "molecular_weight": 46.069,
+            "logp": -0.0014000000000000123
+          },
+          {
+            "smiles": "c1ccccc1",
+            "valid": true,
+            "molecular_weight": 78.11399999999999,
+            "logp": 1.6866
+          },
+          {
+            "smiles": "not-a-molecule",
+            "valid": false,
+            "molecular_weight": null,
+            "logp": null
+          }
+        ]
+      }
+    },
+    "limitations": "Only molecular weight and Crippen logP. Stereochemistry and charges are taken as written in the SMILES; nothing is standardised first.",
+    "tags": [
+      "cheminformatics",
+      "rdkit",
+      "descriptors"
+    ]
+  }
+}
